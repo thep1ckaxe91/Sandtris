@@ -10,11 +10,12 @@ using sdlgame::surface::Surface;
 
 class Button : public sdlgame::sprite::Sprite {
 public:
-  std::shared_ptr<Surface<SDL_TEXTUREACCESS_STATIC>> m_idle;
-  std::shared_ptr<Surface<SDL_TEXTUREACCESS_STATIC>> m_hover;
-  std::shared_ptr<Surface<SDL_TEXTUREACCESS_STATIC>> m_click;
-  bool hovering, prev_hovered;
-  Button();
+  std::shared_ptr<Surface<SDL_TEXTUREACCESS_STATIC>> m_idle{};
+  std::shared_ptr<Surface<SDL_TEXTUREACCESS_STATIC>> m_hover{};
+  std::shared_ptr<Surface<SDL_TEXTUREACCESS_STATIC>> m_click{};
+  bool hovering{false};
+  bool prev_hovered{false};
+  Button() = default;
   virtual void on_click() = 0;
   void
   set_images(const std::shared_ptr<Surface<SDL_TEXTUREACCESS_STATIC>> &idle,

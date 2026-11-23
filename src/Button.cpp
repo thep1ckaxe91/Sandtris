@@ -3,9 +3,6 @@
 #include <sdlgame/mouse.hpp>
 #include <sdlgame/surface.hpp>
 
-Button::Button()
-    : m_idle(nullptr), m_hover(nullptr), m_click(nullptr), hovering(false),
-      prev_hovered(false) {}
 
 void Button::set_images(
     const std::shared_ptr<Surface<SDL_TEXTUREACCESS_STATIC>> &idle,
