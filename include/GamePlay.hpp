@@ -1,5 +1,4 @@
 #pragma once
-#include <SDL_render.h>
 #ifndef GAMEPLAY_HPP
 #define GAMEPLAY_HPP
 #include "Animation.hpp"
@@ -7,19 +6,19 @@
 #include "Grid.hpp"
 #include "PauseButton.hpp"
 #include "Scene.hpp"
+#include <SDL_render.h>
 #include <memory>
 #include <sdlgame/font.hpp>
 
 class GamePlay : public Scene {
 private:
   static constexpr int s_flow_speed = 48; // pps
-  
+
   Grid m_grid;
-  
+
   sdlgame::math::Vector2 m_bg_offset;
   sdlgame::surface::Surface<SDL_TEXTUREACCESS_TARGET> m_next_shape_surf;
   sdlgame::surface::Surface<SDL_TEXTUREACCESS_STATIC> m_score_surf;
-  sdlgame::font::Font m_score_font;
   sdlgame::rect::Rect m_score_rect;
   sdlgame::rect::Rect m_flow1, m_flow2;
   std::shared_ptr<PauseButton> m_pause_button;
@@ -29,7 +28,7 @@ private:
   sdlgame::color::Color m_color_flow2;
   sdlgame::color::Color m_next_color;
   int m_blipcount;
-  SandShift m_next_display_color;
+  sandtris::SandColor m_next_display_color;
   bool m_gameover;
   bool m_pausing;
 

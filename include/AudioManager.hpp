@@ -3,16 +3,19 @@
 #define AUDIO_MANAGER_HPP
 
 #include "SFX.hpp"
+#include "SaveData.hpp"
 #include <sdlgame/event.hpp>
 
 class AudioManager {
 private:
-  float sfx_volume;
-  float music_volume;
+  float sfx_volume = 1.0f;
+  float music_volume = 1.0f;
+  SaveStore *m_save_store = nullptr;
 
 public:
-  SFX sfx;
-  AudioManager();
+  SFX *sfx = nullptr;
+  AudioManager() = default;
+  AudioManager(SFX &sfx_ref, SaveStore &save_store);
   void update();
   void handle_event(const sdlgame::event::Event &event);
   void set_sfx_volume(float value);

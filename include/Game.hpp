@@ -1,15 +1,18 @@
 #pragma once
-#include <SDL_render.h>
-#include <sdlgame/surface.hpp>
 #ifndef GAME_HPP
 #define GAME_HPP
+#include "Assets.hpp"
 #include "AudioManager.hpp"
-#include "Images.hpp"
+#include "SaveData.hpp"
+#include "Scene.hpp"
 #include "SceneTransition.hpp"
-#include "constant.hpp"
+#include <SDL_render.h>
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <sdlgame/surface.hpp>
 #include <sdlgame/time.hpp>
-
-class Scene;
+#include <vector>
 
 /**
  * This class have to be inherit and override
@@ -28,7 +31,9 @@ protected:
 
 public:
   std::vector<std::unique_ptr<Scene>> m_scene_list;
-  Images images;
+  Assets assets;
+  SaveStore save_store;
+  Images &images;
   AudioManager audio_manager;
   sdlgame::surface::Surface<SDL_TEXTUREACCESS_TARGET>
       m_window; // window is an actual texture getting drawn on
@@ -39,7 +44,8 @@ public:
       m_window_draw_offset; // TODO: this is just a quick patch to be able
                             // to create a screen shake effect, there must
                             // be a cleaner way
-  Game(sdlgame::surface::Surface<SDL_TEXTUREACCESS_TARGET> &);
+  Game(sdlgame::surface::Surface<SDL_TEXTUREACCESS_TARGET> &window_object,
+       const std::filesystem::path &asset_root);
   virtual void draw() = 0;
   virtual void update() = 0;
   virtual void run() = 0;
@@ -58,6 +64,6 @@ public:
   void pop_scene(std::unique_ptr<SceneTransition> out,
                  std::unique_ptr<Scene> scene,
                  std::unique_ptr<SceneTransition> in);
-  virtual ~Game();
+  virtual ~Game() = default;
 };
 #endif

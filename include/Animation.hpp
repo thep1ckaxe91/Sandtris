@@ -5,8 +5,6 @@
 #include <sdlgame/sprite.hpp>
 #include <sdlgame/surface.hpp>
 
-namespace fs = std::filesystem;
-
 class Animation : public sdlgame::sprite::Sprite {
 protected:
   std::shared_ptr<sdlgame::surface::Surface<SDL_TEXTUREACCESS_STATIC>>
@@ -33,7 +31,7 @@ public:
    *
    * @param path the path to the folder the contain only images of the animation
    */
-  void load(const fs::path &path);
+  void load(const std::filesystem::path &path);
   void play();
   void update() override;
   void pause();
