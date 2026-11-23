@@ -1,5 +1,6 @@
 #include "Option.hpp"
-#include "SaveData.hpp"
+#include "RenderConfig.hpp"
+#include <sdlgame/display.hpp>
 #include <sdlgame/math.hpp>
 
 using sdlgame::math::Vector2;
@@ -12,8 +13,9 @@ Option::Option(Game &_game) : Scene(_game) {
   fs_slider = std::make_shared<FullscreenSlider>(
       game, Vector2(80, 96), sdlgame::display::is_fullscreen(), 5, 1);
   back_button = std::make_shared<BackButton>(game);
-  back_button->get_rect().setBottomRight(RESOLUTION_WIDTH - 2,
-                                         RESOLUTION_HEIGHT - 2);
+  back_button->get_rect().setBottomRight(
+      sandtris::render::kResolutionWidth - 2,
+      sandtris::render::kResolutionHeight - 2);
 }
 
 void Option::update() {

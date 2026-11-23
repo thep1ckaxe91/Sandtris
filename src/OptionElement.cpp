@@ -11,7 +11,8 @@ using namespace std::string_literals;
 
 SFXVolumeSlider::SFXVolumeSlider(Game &g, Vector2 start_pos, float start_val,
                                  float length, float max_val)
-    : Slider(start_pos, start_val, length, max_val), game(g) {
+    : Slider(g.assets.main_font, start_pos, start_val, length, max_val),
+      game(g) {
   set_color(Color{"white"}, Color{"white"}, Color{"gray"});
   set_label("SFX Volume: "s, Color{"white"});
 }
@@ -35,7 +36,8 @@ void SFXVolumeSlider::on_change_value() {
 MusicVolumeSlider::MusicVolumeSlider(Game &g, Vector2 start_pos,
                                      float start_val, float length,
                                      float max_val)
-    : Slider(start_pos, start_val, length, max_val), game(g) {
+    : Slider(g.assets.main_font, start_pos, start_val, length, max_val),
+      game(g) {
   set_color(Color{"white"}, Color{"white"}, Color{"gray"});
   set_label("Music Volume: "s, Color{"white"});
 }
@@ -58,7 +60,8 @@ void MusicVolumeSlider::on_change_value() {
 
 FullscreenSlider::FullscreenSlider(Game &g, Vector2 start_pos, float start_val,
                                    float length, float max_val)
-    : Slider(start_pos, start_val, length, max_val), game(g) {
+    : Slider(g.assets.main_font, start_pos, start_val, length, max_val),
+      game(g) {
   set_color(Color{"white"}, Color{"orange"}, Color{"saddle brown"});
   set_label("Fullscreen :"s, Color{"white"});
 }
@@ -80,7 +83,7 @@ void FullscreenSlider::draw() {
 void FullscreenSlider::on_change_value() {
   value = (value == 0 ? max_value : 0);
   if (value != max_value) {
-    std::pair<int, int> reso = load_window_info().second;
+    std::pair<int, int> reso = game.save_store.load_window_info().second;
     if (reso.first == 0) {
       sdlgame::display::maximize();
     } else {

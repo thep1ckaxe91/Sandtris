@@ -16,7 +16,7 @@ void RetryButton::on_click() {
   auto out = std::make_unique<OutSwipeDown>();
   auto in = std::make_unique<InSwipeDown>();
   auto next = std::make_unique<GamePlay>(*game);
-  delete_grid_data();
+  game->save_store.delete_grid_data();
   game->clear_scene(std::move(out), std::move(next), std::move(in));
 }
 void RetryButton::update() { Button::update(); }

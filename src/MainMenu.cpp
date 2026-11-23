@@ -1,26 +1,30 @@
 #include "MainMenu.hpp"
-#include "SaveData.hpp"
-#include "constant.hpp"
+#include "Assets.hpp"
+#include "RenderConfig.hpp"
 #include <sdlgame/math.hpp>
 #include <sdlgame/music.hpp>
 
 using sdlgame::math::Vector2;
 
 MainMenu::MainMenu(Game &game_ref) : Scene(game_ref) {
-  if (have_grid_data()) {
+  if (game.save_store.have_grid_data()) {
     resume_button = std::make_shared<ResumeButton>(game);
-    resume_button->get_rect().setTopLeft(8, RESOLUTION_HEIGHT - 8 * 4 - 16 * 4);
+    resume_button->get_rect().setTopLeft(8, sandtris::render::kResolutionHeight -
+                                                8 * 4 - 16 * 4);
     can_resume = true;
   } else {
     can_resume = false;
   }
 
   start_button = std::make_shared<StartButton>(game);
-  start_button->get_rect().setTopLeft(8, RESOLUTION_HEIGHT - 8 * 3 - 16 * 3);
+  start_button->get_rect().setTopLeft(8, sandtris::render::kResolutionHeight -
+                                             8 * 3 - 16 * 3);
   credit_button = std::make_shared<CreditButton>(game);
-  credit_button->get_rect().setTopLeft(8, RESOLUTION_HEIGHT - 8 * 2 - 16 * 2);
+  credit_button->get_rect().setTopLeft(8, sandtris::render::kResolutionHeight -
+                                              8 * 2 - 16 * 2);
   quit_button = std::make_shared<QuitButton>(game);
-  quit_button->get_rect().setTopLeft(8, RESOLUTION_HEIGHT - 8 - 16);
+  quit_button->get_rect().setTopLeft(
+      8, sandtris::render::kResolutionHeight - 8 - 16);
 
   pb_button = std::make_shared<PBButton>(game);
   pb_button->get_rect().setTopLeft(119 - 32 - 2, 104);
@@ -29,8 +33,7 @@ MainMenu::MainMenu(Game &game_ref) : Scene(game_ref) {
   option_button = std::make_shared<OptionButton>(game);
   option_button->get_rect().setTopLeft(119 - 64 - 4, 104);
 
-  sdlgame::music::load(base_path / "assets" / "audio" / "music" /
-                       "mainmenu_theme_loop.mp3");
+  sdlgame::music::load(game.assets.root / sandtris::assets::kMainMenuMusic);
   sdlgame::music::play(-1, 1000);
 }
 

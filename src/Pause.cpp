@@ -1,4 +1,5 @@
 #include "Pause.hpp"
+#include "RenderConfig.hpp"
 #include <sdlgame/color.hpp>
 #include <sdlgame/event.hpp>
 #include <sdlgame/font.hpp>
@@ -6,20 +7,18 @@
 #include <sdlgame/surface.hpp>
 
 using sdlgame::color::Color;
-using sdlgame::font::Font;
 using sdlgame::math::Vector2;
 
 using namespace std::string_literals;
 
 Pause::Pause(Game &game_ref) : Scene(game_ref) {
-  message_font = Font(font_path, FONT_SIZE);
-  message_surf =
-      message_font.render("Progress will be save",
-                          sdlgame::font::AntiAlias::SOLID, Color{"white"});
+  message_surf = game.assets.main_font.render(
+      "Progress will be save", sdlgame::font::AntiAlias::SOLID, Color{"white"});
   message_rect = message_surf.get_rect();
-  message_rect.setCenter(static_cast<int>(RESOLUTION_WIDTH / 2),
-                         static_cast<int>(RESOLUTION_HEIGHT) -
-                             message_rect.getHeight() / 2 - 2);
+  message_rect.setCenter(
+      static_cast<int>(sandtris::render::kResolutionWidth / 2),
+      static_cast<int>(sandtris::render::kResolutionHeight) -
+          message_rect.getHeight() / 2 - 2);
   menu_button = std::make_shared<MenuButton>(game);
   menu_button->get_rect().setCenter(55, 64);
   retry_button = std::make_shared<RetryButton>(game);
@@ -31,12 +30,13 @@ Pause::Pause(Game &game_ref) : Scene(game_ref) {
 }
 
 void Pause::render_message(const std::string &new_message) {
-  message_surf = message_font.render(
+  message_surf = game.assets.main_font.render(
       new_message, sdlgame::font::AntiAlias::SOLID, Color{"white"});
   message_rect = message_surf.get_rect();
-  message_rect.setCenter(static_cast<int>(RESOLUTION_WIDTH / 2),
-                         static_cast<int>(RESOLUTION_HEIGHT) -
-                             message_rect.getHeight() / 2 - 2);
+  message_rect.setCenter(
+      static_cast<int>(sandtris::render::kResolutionWidth / 2),
+      static_cast<int>(sandtris::render::kResolutionHeight) -
+          message_rect.getHeight() / 2 - 2);
 }
 void Pause::display_message() {
   game.m_window.blit(message_surf, message_rect.getTopLeft());
