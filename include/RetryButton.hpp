@@ -5,7 +5,7 @@
 #include "Game.hpp"
 class RetryButton : public Button {
 public:
-  Game* game;
+  Game *game;
   RetryButton(Game &game);
   void on_click();
   void handle_event(const sdlgame::event::Event &event);

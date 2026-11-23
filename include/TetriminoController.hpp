@@ -17,13 +17,13 @@ public:
   Game &game;
   sdlgame::surface::Surface<SDL_TEXTUREACCESS_TARGET> draw_surf;
   sdlgame::math::Vector2 topleft;
-  Tetrimino tetrimino;
-  TetriminoController(Game &game, Tetrimino tetrimino);
+  sandtris::Tetrimino tetrimino;
+  TetriminoController(Game &game, sandtris::Tetrimino tetrimino);
 
   // deleted default constructor because of Game&
   TetriminoController() = delete;
 
-  void reset(Tetrimino tetrimino);
+  void reset(sandtris::Tetrimino tetrimino);
   void draw();
   void redraw();
   void update();

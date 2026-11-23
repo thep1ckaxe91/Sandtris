@@ -6,13 +6,21 @@
 
 class Game;
 
+enum class SceneCommand {
+  NONE,
+  ADD,
+  POP,
+  REMOVE,
+  CLEAR,
+};
+
 /**
  * class manage a scene, all update, draw, handle_event should be override
  */
 class Scene {
 public:
   Game &game; // FIXME: the Game reference is really drilling through every
-              // source file lol
+              // source file lol, or maybe it should?
   // figure out a way to get this off, maybe utilize event bus more, localize
 
   Scene(Game &);
