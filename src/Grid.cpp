@@ -1,7 +1,7 @@
 #include "Grid.hpp"
 #include "TetriminoController.hpp"
 #include "TetrisEvent.hpp"
-#include "constant.hpp"
+#include "config.hpp"
 #include "tetriminoes.hpp"
 #include <SDL_render.h>
 #include <algorithm>
@@ -23,18 +23,25 @@ using sdlgame::surface::BlendMode;
 using namespace std::string_literals;
 
 Grid::Grid(Game &game_ref)
-    : ghost(Surface<SDL_TEXTUREACCESS_TARGET>(32, 32)), game(game_ref),
-      sand_texture(GRID_WIDTH, GRID_HEIGHT), ghost_topleft(0, -1000),
+    : game(game_ref), ghost(Surface<SDL_TEXTUREACCESS_TARGET>(32, 32)),
+      sand_texture(sandtris::cfg::GRID_WIDTH, sandtris::cfg::GRID_HEIGHT),
+      ghost_topleft(0, -1000),
       controller(TetriminoController(game_ref, Tetriminoes::randomTetrimino())),
-      ghost_color("white"s), next(Tetriminoes::randomTetrimino()) {
+      ghost_color("white"), next(Tetriminoes::randomTetrimino()) {
   update_ghost_shape();
 
-  for (int row = 0; row < GRID_HEIGHT + 2; row++)
-    grid[row][0] = grid[row][GRID_WIDTH + 1] = Sand(SandShift::STATIC_SAND);
-  for (int col = 0; col < GRID_WIDTH + 2; col++)
-    grid[0][col] = grid[GRID_HEIGHT + 1][col] = Sand(SandShift::STATIC_SAND);
+  set_up_boundary();
 
   sand_texture.set_blendmode(BlendMode::NONE);
+}
+
+void Grid::set_up_boundary() {
+  for (int row = 0; row < sandtris::cfg::GRID_HEIGHT + 2; row++)
+    grid[row][0] = grid[row][sandtris::cfg::GRID_WIDTH + 1] =
+        Sand(SandShift::STATIC_SAND);
+  for (int col = 0; col < sandtris::cfg::GRID_WIDTH + 2; col++)
+    grid[0][col] = grid[sandtris::cfg::GRID_HEIGHT + 1][col] =
+        Sand(SandShift::STATIC_SAND);
 }
 
 void Grid::handle_event(const sdlgame::event::Event &event) {
@@ -42,7 +49,7 @@ void Grid::handle_event(const sdlgame::event::Event &event) {
   if (event.type == sdlgame::KEYDOWN) {
     if (event["key"] == sdlgame::K_SPACE) {
       sdlgame::event::post(SLAM);
-      // move the tetrimino to the lowest point right below and immediatly merge
+      // move the tetrimino to the lowest point right below && immediatly merge
       controller.topleft = ghost_topleft;
     } else if (event["key"] == sdlgame::K_p) {
       sdlgame::event::post(GAME_PAUSE);
@@ -57,21 +64,23 @@ void Grid::normalize_tetrimino() {
   // shift the position of the tetrimino
   for (int shift = 0; shift < 16; shift++) {
     if (controller.tetrimino.mask >> shift & 1) {
-      Rect tmp = Rect(controller.topleft +
-                          Vector2((3 - shift % 4) * 8,
-                                  (3 - static_cast<int>(shift / 4)) * 8),
-                      8, 8);
+      Rect tmp = Rect(
+          controller.topleft +
+              Vector2((3 - shift % 4) *
+                          8, // FIXME: well, this is a very not honest function
+                      (3 - static_cast<int>(shift / 4)) * 8),
+          8, 8);
       for (int i = 0; i < 2; i++) {
-        if (tmp.colliderect(left_barrier)) {
+        if (tmp.colliderect(sandtris::cfg::left_barrier)) {
           // printf("collide left\n");
-          tmp.setLeft(left_barrier.getRight());
+          tmp.setLeft(sandtris::cfg::left_barrier.getRight());
           controller.topleft.x = tmp.getLeft() - (3 - shift % 4) * 8;
         }
       }
       for (int i = 0; i < 2; i++) {
-        if (tmp.colliderect(right_barrier)) {
+        if (tmp.colliderect(sandtris::cfg::right_barrier)) {
           // printf("collide right\n");
-          tmp.setRight(right_barrier.getLeft());
+          tmp.setRight(sandtris::cfg::right_barrier.getLeft());
           controller.topleft.x = tmp.getLeft() - (3 - shift % 4) * 8;
         }
       }
@@ -89,7 +98,9 @@ int Grid::get_score() { return score1 + score2; }
 int Grid::check_scoring(std::vector<GridPos> &updated_sands) {
   std::queue<GridPos> q;
   score_cells.clear();
-  std::array<std::bitset<GRID_WIDTH + 2>, GRID_HEIGHT + 2> visited;
+  std::array<std::bitset<sandtris::cfg::GRID_WIDTH + 2>,
+             sandtris::cfg::GRID_HEIGHT + 2>
+      visited;
   for (auto &[row, col] : updated_sands) {
     if (visited[row][col] == 1)
       continue;
@@ -104,19 +115,19 @@ int Grid::check_scoring(std::vector<GridPos> &updated_sands) {
       q.pop();
       if (u.col == 1)
         touchleft = 1;
-      else if (u.col == GRID_WIDTH)
+      else if (u.col == sandtris::cfg::GRID_WIDTH)
         touchright = 1;
       for (size_t k = 0; k < (sizeof(dx) / sizeof(int)); k++) {
         int x = dx[k] + u.row;
         int y = dy[k] + u.col;
 
-        if (visited[x][y] == 0 and grid[x][y].mask == check_color) {
+        if (visited[x][y] == 0 && grid[x][y].mask == check_color) {
           q.push({static_cast<uint8_t>(x), static_cast<uint8_t>(y)});
           visited[x][y] = 1;
         }
       }
     }
-    if (touchleft and touchright) {
+    if (touchleft && touchright) {
       for (GridPos v : tmp) {
         score_cells.push_back(v);
       }
@@ -153,7 +164,8 @@ void Grid::merge(std::vector<GridPos> &updated) {
 
       for (int i = start_y; i < start_y + 8; i++) {
         for (int j = start_x; j < start_x + 8; j++) {
-          if (i >= 1 && i <= GRID_HEIGHT && j >= 1 && j <= GRID_WIDTH) {
+          if (i >= 1 && i <= sandtris::cfg::GRID_HEIGHT && j >= 1 &&
+              j <= sandtris::cfg::GRID_WIDTH) {
             updated.push_back(
                 {static_cast<uint8_t>(i), static_cast<uint8_t>(j)});
             grid[i][j].mask = controller.tetrimino.color;
@@ -164,8 +176,8 @@ void Grid::merge(std::vector<GridPos> &updated) {
   }
 }
 void Grid::collision_check(std::vector<GridPos> &updated) {
-  for (int i = 1; i <= GRID_HEIGHT + 1; i++) {
-    for (int j = 1; j <= GRID_WIDTH; j++) {
+  for (int i = 1; i <= sandtris::cfg::GRID_HEIGHT + 1; i++) {
+    for (int j = 1; j <= sandtris::cfg::GRID_WIDTH; j++) {
       if (grid[i][j].mask != SandShift::EMPTY_SAND) {
         for (int shift = 0; shift < 16; shift++) {
           if (controller.tetrimino.mask >> shift & 1) {
@@ -178,8 +190,8 @@ void Grid::collision_check(std::vector<GridPos> &updated) {
                 tmp.move_ip(0, -1);
                 int check_y = int(check_point.y - GRID_Y - 1);
                 int check_x = int(check_point.x - GRID_X);
-                if (check_y >= 0 && check_y < GRID_HEIGHT + 2 && check_x >= 0 &&
-                    check_x < GRID_WIDTH + 2) {
+                if (check_y >= 0 && check_y < sandtris::cfg::GRID_HEIGHT + 2 &&
+                    check_x >= 0 && check_x < sandtris::cfg::GRID_WIDTH + 2) {
                   if (grid[check_y][check_x].mask != SandShift::EMPTY_SAND)
                     check_point.y--;
                 }
@@ -244,7 +256,7 @@ void Grid::update_ghost() {
       for (int j = left; j < right; j++) {
         int i = controller_y + 8 * y - GRID_Y;
         int cnt = 0;
-        while (i < GRID_HEIGHT + 1 &&
+        while (i < sandtris::cfg::GRID_HEIGHT + 1 &&
                grid[i++][j + 1].mask == SandShift::EMPTY_SAND) {
           if (++cnt >= min_drop_distance)
             break;
@@ -263,8 +275,8 @@ void Grid::update() {
     std::vector<GridPos> updated_sands;
     update_timer -= fixed_delta_time;
 
-    for (int row = GRID_HEIGHT; row >= 1; row--) {
-      for (int col = 1; col <= GRID_WIDTH; col++) {
+    for (int row = sandtris::cfg::GRID_HEIGHT; row >= 1; row--) {
+      for (int col = 1; col <= sandtris::cfg::GRID_WIDTH; col++) {
         if (grid[row][col].mask != SandShift::EMPTY_SAND) {
           int step_times = sdlgame::random::randint(1, step_range);
           GridPos new_pos =
@@ -301,9 +313,9 @@ void Grid::draw() {
   auto *pixels = reinterpret_cast<uint32_t *>(raw_pixels);
   int width_in_pixels = pitch / 4;
 
-  for (int row = 1; row <= GRID_HEIGHT; row++) {
+  for (int row = 1; row <= sandtris::cfg::GRID_HEIGHT; row++) {
     int row_offset = (row - 1) * width_in_pixels;
-    for (int col = 1; col <= GRID_WIDTH; col++) {
+    for (int col = 1; col <= sandtris::cfg::GRID_WIDTH; col++) {
       if (grid[row][col].mask == SandShift::EMPTY_SAND) {
         pixels[row_offset + (col - 1)] = 0xff000000;
         continue;
