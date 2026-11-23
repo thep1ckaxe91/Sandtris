@@ -4,8 +4,11 @@
 #include <SDL_render.h>
 #include <sdlgame/surface.hpp>
 
-Game::Game(sdlgame::surface::Surface<SDL_TEXTUREACCESS_TARGET> &window_object)
-    : m_command(SceneCommand::NONE), m_gameactive(true),
+Game::Game(sdlgame::surface::Surface<SDL_TEXTUREACCESS_TARGET> &window_object,
+           const std::filesystem::path &asset_root)
+    : m_command(SceneCommand::NONE), m_gameactive(true), assets(asset_root),
+      save_store(asset_root / sandtris::assets::kSaveDir),
+      images(assets.images), audio_manager(assets.sfx, save_store),
       m_window_object(window_object) {}
 
 std::optional<const Scene *const> Game::current_scene() const {
@@ -54,5 +57,3 @@ void Game::add_scene(std::unique_ptr<SceneTransition> out,
   m_next = std::move(scene);
   m_in = std::move(in);
 }
-
-Game::~Game() = default;
