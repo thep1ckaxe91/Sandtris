@@ -3,27 +3,34 @@
 #define GRID_HPP
 #include "Game.hpp"
 #include "Sand.hpp"
+#include "SimConfig.hpp"
 #include "Tetrimino.hpp"
 #include "TetriminoController.hpp"
-#include "config.hpp"
+#include <array>
+#include <cstdint>
+#include <random>
 #include <sdlgame/surface.hpp>
+#include <type_traits>
+#include <vector>
 
 /**
  * Yes, the array start from 1, the rest is the border
  */
 
 struct GridPos {
-  std::uint8_t row;
-  std::uint8_t col;
+  std::uint16_t row = 0;
+  std::uint16_t col = 0;
 
-  GridPos(std::uint8_t _row, std::uint8_t _col) : row(_row), col(_col) {}
   constexpr bool operator==(const GridPos &) const = default;
 };
+static_assert(std::is_trivially_copyable_v<GridPos>);
 
 class Grid {
 private:
   const double fixed_delta_time = 0.05;
   double update_timer = 0; // erm, rather use struct
+  std::mt19937 m_rng;
+
 public:
   Game &game;
   sdlgame::surface::Surface<SDL_TEXTUREACCESS_TARGET> ghost;
@@ -33,18 +40,19 @@ public:
   TetriminoController controller;
   sdlgame::color::Color ghost_color;
 
-  Tetrimino next;
+  sandtris::Tetrimino next;
   int score1 = 0, score2 = 0;
 
-  std::array<std::array<Sand, sandtris::cfg::GRID_WIDTH + 2>,
-             sandtris::cfg::GRID_HEIGHT + 2>
+  std::array<std::array<sandtris::Sand, sandtris::sim::kGridWidth + 2>,
+             sandtris::sim::kGridHeight + 2>
       grid{};
 
   Grid(Game &game);
   Grid(Game &game,
-       const std::array<std::array<Sand, sandtris::cfg::GRID_WIDTH + 2>,
-                        sandtris::cfg::GRID_HEIGHT + 2> &grid,
-       const Tetrimino &next, const TetriminoController &controller);
+       const std::array<
+           std::array<sandtris::Sand, sandtris::sim::kGridWidth + 2>,
+           sandtris::sim::kGridHeight + 2> &grid,
+       const sandtris::Tetrimino &next, const TetriminoController &controller);
 
   // TODO: maybe we should still allow moving && copying? or just create a
   // constructor that allow restore state
