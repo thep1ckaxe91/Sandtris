@@ -3,6 +3,7 @@
 #include <sdlgame/mouse.hpp>
 #include <sdlgame/surface.hpp>
 
+using sdlgame::surface::Surface;
 
 void Button::set_images(
     const std::shared_ptr<Surface<SDL_TEXTUREACCESS_STATIC>> &idle,
@@ -19,7 +20,7 @@ void Button::handle_event(const sdlgame::event::Event &event) {
   if (event.type == sdlgame::MOUSEBUTTONDOWN && hovering) {
     m_image = m_click;
   } else if (event.type == sdlgame::MOUSEBUTTONUP && hovering) {
-    sdlgame::event::post(BUTTON_CLICK);
+    sdlgame::event::post(sandtris::to_sdl_event(sandtris::AppEvent::ButtonClick));
     on_click();
   }
 }
@@ -33,7 +34,7 @@ void Button::update() {
   }
   if (hovering && !prev_hovered) {
     m_image = m_hover;
-    sdlgame::event::post(BUTTON_HOVER);
+    sdlgame::event::post(sandtris::to_sdl_event(sandtris::AppEvent::ButtonHover));
   }
   prev_hovered = hovering;
 }
