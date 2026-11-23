@@ -7,9 +7,9 @@
 template <SDL_TextureAccess Ac> using Surface = sdlgame::surface::Surface<Ac>;
 
 Images::Images() = default;
-void Images::load() {
+void Images::load(const std::filesystem::path &asset_root) {
 
-  const fs::path base_path = sdlgame::get_base_path() / "assets" / "image";
+  const std::filesystem::path base_path = asset_root / "image";
   start_button_idle =
       std::make_shared<Surface<SDL_TEXTUREACCESS_STATIC>>(sdlgame::image::load(
           base_path / "ui" / "start_button" / "start_button_idle.png"));

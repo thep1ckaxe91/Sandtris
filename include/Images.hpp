@@ -1,8 +1,9 @@
 #pragma once
-#include <SDL_render.h>
 #ifndef IMAGES_HPP
 #define IMAGES_HPP
 
+#include <SDL_render.h>
+#include <filesystem>
 #include <sdlgame/surface.hpp>
 
 class Images {
@@ -102,7 +103,7 @@ public:
       gameover_screen;
 
   Images();
-  void load();
+  void load(const std::filesystem::path &asset_root);
 };
 
 #endif
