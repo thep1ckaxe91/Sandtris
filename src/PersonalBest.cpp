@@ -1,23 +1,17 @@
 #include "PersonalBest.hpp"
-#include "SaveData.hpp"
-#include "constant.hpp"
 #include <sdlgame/color.hpp>
-#include <sdlgame/font.hpp>
 #include <sdlgame/math.hpp>
 
 using sdlgame::color::Color;
-using sdlgame::font::Font;
 using sdlgame::math::Vector2;
-using namespace std::string_literals;
 
 PersonalBest::PersonalBest(Game &game_ref) : Scene(game_ref) {
   back_button = std::make_shared<BackButton>(game);
   back_button->get_rect().setTopLeft(bb_pos);
 
-  pb_font = Font(font_path, FONT_SIZE);
-  score = get_personal_best();
-  pb_surf = pb_font.render(std::to_string(score),
-                           sdlgame::font::AntiAlias::SOLID, Color{"white"});
+  score = game.save_store.get_personal_best();
+  pb_surf = game.assets.main_font.render(
+      std::to_string(score), sdlgame::font::AntiAlias::SOLID, Color{"white"});
   pb_rect = pb_surf.get_rect();
   pb_rect.setCenter(pb_center);
 }

@@ -1,7 +1,5 @@
 #include "GameOver.hpp"
-#include "SaveData.hpp"
 #include "Scene.hpp"
-#include "constant.hpp"
 #include <sdlgame/color.hpp>
 #include <sdlgame/font.hpp>
 #include <sdlgame/math.hpp>
@@ -9,31 +7,39 @@
 using sdlgame::color::Color;
 using sdlgame::math::Vector2;
 
+namespace {
+constexpr Vector2 kMenuButtonPos{39, 97};
+constexpr Vector2 kRetryButtonPos{91, 97};
+constexpr Vector2 kMidBottomNewScore{80, 42};
+constexpr Vector2 kMidBottomPb{80, 77};
+} // namespace
+
 GameOver::GameOver(Game &game_ref, int score)
-    : Scene(game_ref), score_font(font_path, FONT_SIZE), new_score(score) {
+    : Scene(game_ref), new_score(score) {
   menu = std::make_shared<MenuButton>(game);
-  menu->get_rect().setTopLeft(menu_button_pos);
+  menu->get_rect().setTopLeft(kMenuButtonPos);
 
   retry = std::make_shared<RetryButton>(game);
-  retry->get_rect().setTopLeft(retry_button_pos);
+  retry->get_rect().setTopLeft(kRetryButtonPos);
 
-  pb = get_personal_best();
+  pb = game.save_store.get_personal_best();
 
   if (new_score > pb) {
-    set_personal_best(new_score);
-    pb_surf = score_font.render("NEW PB !", sdlgame::font::AntiAlias::SOLID,
-                                Color{"white"});
-  } else
-    pb_surf = score_font.render(
+    game.save_store.set_personal_best(new_score);
+    pb_surf = game.assets.main_font.render(
+        "NEW PB !", sdlgame::font::AntiAlias::SOLID, Color{"white"});
+  } else {
+    pb_surf = game.assets.main_font.render(
         std::to_string(pb), sdlgame::font::AntiAlias::SOLID, Color{"white"});
+  }
 
-  new_score_surf =
-      score_font.render(std::to_string(new_score),
-                        sdlgame::font::AntiAlias::SOLID, Color{"white"});
+  new_score_surf = game.assets.main_font.render(
+      std::to_string(new_score), sdlgame::font::AntiAlias::SOLID,
+      Color{"white"});
   new_score_rect = new_score_surf.get_rect();
-  new_score_rect.setMidBottom(midbottom_newscore);
+  new_score_rect.setMidBottom(kMidBottomNewScore);
   pb_rect = pb_surf.get_rect();
-  pb_rect.setMidBottom(midbottom_pb);
+  pb_rect.setMidBottom(kMidBottomPb);
 }
 
 void GameOver::handle_event(const sdlgame::event::Event &event) {

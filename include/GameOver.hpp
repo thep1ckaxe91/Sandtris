@@ -14,7 +14,6 @@
 class GameOver : public Scene {
   std::shared_ptr<MenuButton> menu;
   std::shared_ptr<RetryButton> retry;
-  sdlgame::font::Font score_font;
   sdlgame::surface::Surface<SDL_TEXTUREACCESS_STATIC> new_score_surf;
   sdlgame::rect::Rect new_score_rect;
   sdlgame::surface::Surface<SDL_TEXTUREACCESS_STATIC> pb_surf;
