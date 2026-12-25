@@ -14,12 +14,12 @@ namespace sandtris {
 
 enum class TetriminoType : std::uint8_t {
   I = 0,
-  O = 1,
-  T = 2,
-  S = 3,
-  Z = 4,
-  J = 5,
-  L = 6,
+  O,
+  T,
+  S,
+  Z,
+  J,
+  L,
 };
 
 inline constexpr std::size_t kTetriminoTypeCount = 7;

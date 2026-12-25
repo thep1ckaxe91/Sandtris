@@ -1,11 +1,11 @@
 #pragma once
-#include <SDL_render.h>
 #ifndef GAMEOVER_HPP
 #define GAMEOVER_HPP
 
 #include "MenuButton.hpp"
 #include "RetryButton.hpp"
 #include "Scene.hpp"
+#include <SDL_render.h>
 #include <memory>
 #include <sdlgame/font.hpp>
 #include <sdlgame/rect.hpp>

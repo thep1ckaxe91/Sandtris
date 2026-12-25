@@ -168,7 +168,7 @@ void Grid::merge(std::vector<GridPos> &updated) {
   // merge
   const sandtris::CellKind merged_kind =
       sandtris::to_cell_kind(controller.tetrimino.color());
-  std::uniform_int_distribution<std::uint8_t> noise_dist(0, 255);
+  std::uniform_int_distribution<std::uint16_t> noise_dist(0, 255);
   for (int shift = 0; shift < 16; shift++) {
     if ((controller.tetrimino.mask() >> shift) & 1U) {
       auto [x, y] = shift_to_xy(shift);
@@ -183,7 +183,7 @@ void Grid::merge(std::vector<GridPos> &updated) {
               j <= sandtris::sim::kGridWidth) {
             updated.push_back(
                 {static_cast<std::uint16_t>(i), static_cast<std::uint16_t>(j)});
-            grid[i][j] = sandtris::Sand{merged_kind, noise_dist(m_rng)};
+            grid[i][j] = sandtris::Sand{merged_kind, static_cast<std::uint8_t>(noise_dist(m_rng))};
           }
         }
       }

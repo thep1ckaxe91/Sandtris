@@ -1,6 +1,4 @@
 #pragma once
-#include <sdlgame/font.hpp>
-#include <sdlgame/surface.hpp>
 #ifndef PAUSE_HPP
 #define PAUSE_HPP
 
@@ -10,6 +8,8 @@
 #include "RetryButton.hpp"
 #include "Scene.hpp"
 #include <memory>
+#include <sdlgame/font.hpp>
+#include <sdlgame/surface.hpp>
 
 class Pause : public Scene {
   std::shared_ptr<MenuButton> menu_button;
@@ -19,6 +19,7 @@ class Pause : public Scene {
   std::shared_ptr<OptionButton> option_button;
   std::shared_ptr<RetryButton> retry_button;
   std::shared_ptr<BackButton> back_button;
+
 public:
   Pause(Game &game);
   void render_message(const std::string &new_message);

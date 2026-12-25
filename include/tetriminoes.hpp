@@ -9,10 +9,10 @@
 namespace sandtris {
 
 template <std::uniform_random_bit_generator Rng>
-[[nodiscard]] inline Tetrimino random_tetrimino(Rng &rng) noexcept {
-  std::uniform_int_distribution<std::uint8_t> type_dist(
-      0, static_cast<std::uint8_t>(kTetriminoTypeCount - 1));
-  std::uniform_int_distribution<std::uint8_t> color_dist(0, 3);
+[[nodiscard]] inline Tetrimino random_tetrimino(Rng &rng) noexcept { // uint16 since uniform_int_dist for uint8 is UB
+  std::uniform_int_distribution<std::uint16_t> type_dist(
+      0, static_cast<std::uint16_t>(kTetriminoTypeCount - 1));
+  std::uniform_int_distribution<std::uint16_t> color_dist(0, 3);
   return Tetrimino(static_cast<TetriminoType>(type_dist(rng)),
                    static_cast<SandColor>(color_dist(rng)));
 }
