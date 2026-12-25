@@ -17,26 +17,39 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInf
     add_link_options(-fsanitize=address,undefined)
 endif()
 
-add_subdirectory(tests)
+file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+)
+list(REMOVE_ITEM CORE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 
-file(GLOB SOURCE_FILES "src/*.cpp")
-
-add_executable(Sandtris ${SOURCE_FILES})
+add_library(sandtris_core STATIC ${CORE_SOURCES})
 
 # The "Gauntlet" - Strict warnings for high-performance systems
-target_compile_options(Sandtris PRIVATE 
-    -Wall 
-    -Wextra 
-    -Wshadow 
+target_compile_options(sandtris_core PRIVATE
+    -Wall
+    -Wextra
+    -Wshadow
     -Wpedantic
     # -Werror
 )
 
-target_link_libraries(Sandtris PRIVATE libsdlgame::libsdlgame)
+target_link_libraries(sandtris_core PUBLIC libsdlgame::libsdlgame)
 
-target_include_directories(Sandtris PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+target_include_directories(sandtris_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
+
+add_executable(Sandtris src/main.cpp)
+
+target_compile_options(Sandtris PRIVATE
+    -Wall
+    -Wextra
+    -Wshadow
+    -Wpedantic
+    # -Werror
+)
+
+target_link_libraries(Sandtris PRIVATE sandtris_core)
 
 add_custom_command(TARGET Sandtris POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
@@ -44,3 +57,5 @@ add_custom_command(TARGET Sandtris POST_BUILD
         $<TARGET_FILE_DIR:Sandtris>/assets
     COMMENT "Copying assets..."
 )
+
+add_subdirectory(tests)

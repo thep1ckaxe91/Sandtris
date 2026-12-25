@@ -1,4 +1,4 @@
-#include "Sandtris.hpp"
+#include "game/app/Sandtris.hpp"
 #include "sdlgame/engine.hpp"
 #include "sdlgame/mixer.hpp"
 #include <filesystem>
