@@ -6,30 +6,6 @@ This document tracks the full architectural and performance refactor of Sandtris
 
 ---
 
-## Phase A: Value Types, Compile-Time Tables & Header Hygiene (START HERE)
-*Zero external dependencies. Kills SIOF syscalls, per-TU `unordered_map` allocations, uninitialized POD UB, and unscoped/unvalidated primitives.*
-
-- [ ] **Kill Dynamic Globals & Header Pollution** ([`include/constant.hpp`](include/constant.hpp), [`include/SFX.hpp`](include/SFX.hpp), [`include/Animation.hpp`](include/Animation.hpp), [`include/Button.hpp`](include/Button.hpp), [`include/PersonalBest.hpp`](include/PersonalBest.hpp)):
-  - Remove non-`inline` namespace-scope dynamic globals (`base_path` calling `sdlgame::get_base_path()` before `main()`, dead `client_cores` calling `hardware_concurrency()`, `font_path`, `sfx_path`, and runtime-parsed `Color("...")` globals). Compute `asset_root` once in `main()` after `sdlgame::init()` and inject it.
-  - Convert compile-time constants (`dx`/`dy`, rects, speeds, colors) to `inline constexpr` (`std::array`, RGBA integer literals) inside `namespace sandtris::cfg`.
-  - Strip all file-scope `using` and `namespace fs = ...` declarations from headers.
-- [ ] **Replace Unscoped Enums & Split Event Domains** ([`include/constant.hpp`](include/constant.hpp), [`include/TetrisEvent.hpp`](include/TetrisEvent.hpp)):
-  - Replace `Window_Constant` and `grid_size` enums with `inline constexpr` values.
-  - Replace unscoped bitmask `SandShift` with dense `enum class CellKind : uint8_t { Empty, Red, Yellow, Blue, Green, Wall }` and `enum class SandColor : uint8_t { Red, Yellow, Blue, Green }`.
-  - Decouple simulation events from SDL (`TetrisEvent.hpp`): return a pure, trivially-copyable `struct SimTickEvents` (`cleared_cells`, `merged`, `game_over`, `slammed`) from physics; keep UI/app events in a scoped `enum class AppEvent : uint32_t`.
-- [ ] **Make `Tetrimino` & `Sand` Pure, Trivial, Compile-Time Driven** ([`include/Tetrimino.hpp`](include/Tetrimino.hpp), [`src/Tetrimino.cpp`](src/Tetrimino.cpp), [`include/tetriminoes.hpp`](include/tetriminoes.hpp), [`src/tetriminoes.cpp`](src/tetriminoes.cpp), [`include/Sand.hpp`](include/Sand.hpp), [`src/Sand.cpp`](src/Sand.cpp)):
-  - Delete header-defined `const std::unordered_map<char, ShapeInfo> ShapeInfoList` and `I_info..L_info` (currently heap-allocated per TU). Replace with `inline constexpr` tables indexed by `enum class TetriminoType : uint8_t`: 4x7 masks, exact 4-block occupied `(dx, dy)` offsets, and `{min_col, max_col}` bounds.
-  - Make `Tetrimino` a 3-byte `std::is_trivially_copyable` value type (`type`, `color`, `rotation < 4`) with inline `constexpr` `rotate_cw()` and `mask()`; remove `src/Tetrimino.cpp`.
-  - Replace the 7 copy-pasted `Tetriminoes::I()..L()` functions and global RNG with a single pure `template <std::uniform_random_bit_generator Rng> Tetrimino random_tetrimino(Rng&)` function.
-  - Remove global RNG (`sdlgame::random::randint`) from `Sand::Sand()`; make cell storage trivial (`= default`, zero-init, `static_assert(std::is_trivially_copyable_v<...>)`). Move mutable `extern SandShiftColor` out of simulation into a `constexpr` renderer LUT.
-  - Upgrade `GridPos` ([`include/Grid.hpp`](include/Grid.hpp)) from `uint8_t` (overflows if `GRID_HEIGHT > 253`) to `uint16_t` or flat `uint32_t` cell indices with `static_assert(std::is_trivially_copyable_v<...>)`.
-- [ ] **Introduce Zero-Cost Invariant Wrapper Types** (new header, e.g., `include/Types.hpp`):
-  - Define `std::is_trivially_copyable` wrappers validated once at construction: `PositiveFloat`, `NormalizedFloat`, `NormalizedVolume` (rejects `NaN`, clamps `[0, 1]`), `PositiveSeconds`, `PositiveFrameRate` (precomputes `1.0 / hz`), `ViewportSize` (`w > 0 && h > 0`).
-- [ ] **Fix Build-Script Python Hygiene** ([`conanfile.py`](conanfile.py)):
-  - Add explicit type annotations to all class attributes (`settings`, `requires`, `default_options`) and method signatures (`-> None`). Delete dead no-op `requirements()`/`configure()` stubs and hoist `CMakeDeps`/`CMakeToolchain` imports to module top.
-
----
-
 ## Phase B: Core Simulation Purity & Hot-Path Mechanical Sympathy
 *Highest performance & correctness ROI. Fixes active physics/OOB bugs and makes the entire simulation deterministically unit-testable in GoogleTest without SDL.*
 
