@@ -1,78 +1,72 @@
-# Sandtris: Refactor for Performance - Technical Guide
+# Sandtris: Refactor for Correctness and Performance - Technical Guide
 
 ## 1. Project Objective
 
-The primary goal of this project is to refactor the Sandtris game to significantly improve its performance and scalability, allowing it to simulate a much larger number of sand particles at a higher resolution. The project has been modernized to use C++23 and a robust dependency management system.
+Refactor Sandtris so the sand simulation is correct first (TDD against the library underneath the executable) and fast second (higher resolution, many more particles). The project targets C++23 with Conan 2 and CMake.
 
-## 2. Game Architecture
+## 2. Architecture & Layout
 
-The project is structured into two main components:
+### 2.1. External Engine: `libsdlgame/0.1.0`
+The former in-repo engine is now a separate Conan package.
+*   **CMake target:** `libsdlgame::libsdlgame`; headers are included as `<sdlgame/...>`.
+*   **Wraps:** SDL2, SDL2_image, SDL2_ttf, SDL2_mixer with a Pygame-inspired API.
+*   **Optimization flags** (`-O3 -ftree-vectorize -march=native`) live in the package's own build, not in this repo.
 
-### 2.1. Game Engine (`engine/`)
-A custom C++ engine that wraps SDL2, providing a Pygame-inspired API.
-*   **Location:** `/engine`
-*   **Source:** `/engine/src`
-*   **Headers:** `/engine/include`
-*   **Build:** Compiled as a static library `GameEngine`.
-*   **Optimization:** Uses aggressive compiler flags (`-O3`, `-ftree-vectorize`, `-march=native`) in Release/RelWithDebInfo modes for SIMD and performance.
+### 2.2. Unified `src/` Layout
+Headers and sources are co-located; there is no separate headers directory. All local includes are `src/`-rooted (e.g. `#include "game/sim/Sand.hpp"`).
 
-### 2.2. Game Logic (`src/`)
-Contains the Sandtris-specific implementation.
-*   **Source:** `/src`
-*   **Headers:** `/include`
-*   **Simulation:** Focuses on high-performance sand physics and efficient rendering.
+*   `src/main.cpp`: thin entry point (the `Sandtris` executable).
+*   `src/framework/`: reusable loop, scene, transition, widget, animation and invariant-type code (`Game`, `Scene`, `SceneTransition`, `scene_transitions`, `Button`, `Slider`, `Animation`, `SplashScreen`, `Types.hpp`).
+    *   **Directory split only, not yet a separate library:** `Game.hpp` still includes `game/app/{Assets,AudioManager,SaveData}.hpp` and `Button.cpp` includes `game/app/TetrisEvent.hpp`. These must be cut before `framework/` can build on its own.
+*   `src/game/sim/`: simulation core (`Grid`, `Sand`, `SimConfig`, `Tetrimino`, `TetriminoController`, `tetriminoes`). `Sand`, `SimConfig`, `Tetrimino`, `tetriminoes` are already SDL-free; `Grid` and `TetriminoController` still depend on `Game&`.
+*   `src/game/app/`: application wiring, assets, audio, persistence, render/event config (`Sandtris`, `Assets`, `Images`, `SFX`, `AudioManager`, `SaveData`, `RenderConfig`, `TetrisEvent`).
+*   `src/game/scenes/`: concrete scenes (`GamePlay`, `GameOver`, `MainMenu`, `Option`, `Pause`, `PersonalBest`, `HowToPlay`, `Credit`, `splash_screens`).
+*   `src/game/ui/`: legacy button and option widget subclasses (scheduled for collapse in Phase D of `TODO.md`).
+*   `tests/`: GoogleTest suite (`my_tests`), discovered by `ctest` through `gtest_discover_tests`.
+
+### 2.3. CMake Targets
+*   `sandtris_core`: STATIC library of every `src/**/*.cpp` except `src/main.cpp` (globbed with `CONFIGURE_DEPENDS`). `PUBLIC` include root is `src/`, `PUBLIC` link is `libsdlgame::libsdlgame`, warnings are `-Wall -Wextra -Wshadow -Wpedantic`.
+*   `Sandtris`: executable from `src/main.cpp`, links `sandtris_core`, copies `assets/` next to the binary after build.
+*   `my_tests`: GTest executable (`tests/CMakeLists.txt`), links `sandtris_core`, `GTest::gtest`, `GTest::gtest_main`.
+*   **Sanitizers:** `-fsanitize=address,undefined -fno-omit-frame-pointer` are enabled in `Debug` and `RelWithDebInfo`.
+*   **Why the library/executable split:** `gtest_main` and `src/main.cpp` cannot both provide `main()`, and the library is compiled once and shared by the game and the tests.
 
 ## 3. Build System & Dependency Management
 
-### 3.1. Conan 2.0
-The project uses **Conan** as its primary package manager. 
-*   **Config:** `conanfile.py`
-*   **Dependencies:** SDL2 (2.32.10), SDL2_ttf, SDL2_image, SDL2_mixer, Protobuf, and GTest.
-*   **Integration:** Conan generates CMake toolchain and dependency files, which are used by CMake to locate and link libraries.
+### 3.1. Conan 2
+*   **Config:** `conanfile.py` and the repo-local `conan_profile`.
+*   **Requires:** `protobuf/6.32.1`, `gtest/1.17.0`, `sdl/2.32.10`, `sdl_ttf/2.24.0`, `sdl_image/2.8.8`, `sdl_mixer/2.8.1`, `libsdlgame/0.1.0`; `tool_requires("m4/1.4.19")`.
+*   **Options:** `sdl/*:wayland=False`, `sdl/*:pulse=True`, `pulseaudio/*:shared=True`.
+*   **`conan_profile`:** includes `default`, replaces `gettext/*` with `gettext/1.0`, and sets `tools.build:cflags=["-std=gnu17"]`. This works around the gettext 0.26 `_Generic` build failure on glibc 2.44 / GCC 16 that appears when building PulseAudio from source.
+*   **Layout:** `cmake_layout` writes to `build/<BuildType>/` and generates `CMakeUserPresets.json` (git-ignored) with `conan-debug`, `conan-relwithdebinfo`, `conan-release`.
 
-### 3.2. CMake
-The build is orchestrated by CMake (minimum version 3.24).
-*   **Root `CMakeLists.txt`:** Manages the main executable and assets.
-*   **`engine/CMakeLists.txt`:** Manages the engine library and its specific optimizations.
-*   **Modern Practices:** Uses target-based linking and explicit include directories.
+### 3.2. CMake & Tooling
+*   CMake >= 3.24, C++23, `CMAKE_EXPORT_COMPILE_COMMANDS ON`.
+*   `.clangd` sets `CompilationDatabase: build/RelWithDebInfo`; `build/compile_commands.json` is a symlink to `build/RelWithDebInfo/compile_commands.json`.
 
-## 4. Build and Run Instructions
+## 4. Build, Test & Profiling Commands
 
-1.  **Install Dependencies (Conan):**
+*   **Via `makefile`:** `make` / `make relwithdebinfo_build` (default), `make debug_build`, `make release_build`, `make hotspot` (perf + hotspot), `make clean`, `make distclean`.
+*   **Via Conan + CMake presets** (never pass `--output-folder=build`; never run a bare `cmake -S . -B build` without a preset):
     ```bash
-    conan install . --output-folder=build --build=missing
+    conan install . --build=missing -s build_type=Debug -pr:a=./conan_profile
+    cmake --preset conan-debug
+    cmake --build --parallel $(nproc) --preset conan-debug
+    ctest --test-dir build/Debug --output-on-failure
     ```
-2.  **Configure and Build:**
-    ```bash
-    ./cmake_build.sh
-    ```
-    *(The script typically handles CMake configuration and building using the Conan toolchain.)*
+    The same pattern applies to `RelWithDebInfo` (`conan-relwithdebinfo`) and `Release` (`conan-release`).
 
----
+## 5. Architecture Mandates
 
-## 5. Evaluation of Current Setup (Conan + CMake)
+*   **SDL:** SDL2 through `libsdlgame` (Conan).
+*   **Standard:** C++23.
+*   **Memory:** RAII compliance; no raw `new`/`delete` in game logic.
+*   **Correctness first:** TDD through `sandtris_core` + GTest comes before low-level performance tuning (SIMD, PMR arenas, concurrency).
+*   **Dependency direction:** `src/game/sim/` must end up SDL-free; `src/framework/` must not depend on `src/game/`.
+*   **Sanitizers:** keep ASan/UBSan clean in `Debug` and `RelWithDebInfo`.
+*   **Roadmap:** see `TODO.md` (Phases B-E first, then the legacy performance phases).
 
-### 5.1. Pros
-*   **Reliable Dependency Management:** Conan handles the complex tree of SDL2 dependencies (Ogg, Vorbis, etc.) automatically, ensuring binary compatibility and correct linking.
-*   **Modern C++ Standards:** The use of C++23 allows for the latest language features, and CMake 3.24+ integration provides a smoother experience with Conan 2.0.
-*   **Build Speed:** Once dependencies are installed by Conan, they are cached. Rebuilding the project only recompiles the game and engine source code.
-*   **Clean Source Tree:** No need for a `vendored/` folder, keeping the repository lean and focused on project-specific code.
-
-### 5.2. Cons
-*   **Configuration Complexity:** The `conanfile.py` and CMake integration can be complex to set up initially, especially with target aliasing and custom flags.
-*   **Developer Onboarding:** Requires developers to have Conan 2.0 installed and configured on their system.
-*   **Hidden Magic:** Issues within the Conan-generated files can sometimes be harder to debug than manual `add_subdirectory` calls.
-
-### 5.3. Potential Improvements
-*   **Full CMake Integration:** Instead of a separate `cmake_build.sh`, the Conan installation can be integrated directly into the CMake configure step using `conan_cmake_run` (though the current approach is often more robust).
-*   **Binary Caching:** Using a remote Conan server (like Artifactory) would allow the team to share pre-compiled binaries for the engine itself.
-*   **Testing Integration:** Ensure `GTest` is fully integrated into the CMake test runner (`ctest`) for automated validation of physics logic.
-
----
-
-## 6. Architecture Mandates
-
-*   **SDL Version:** SDL2 (via Conan).
-*   **Standards:** C++23.
-*   **Optimizations:** Explicit SIMD and tree vectorization in the engine.
-*   **Memory:** RAII compliance. No raw `new/delete` in game logic.
+## Coding Ownership Mode
+- **Mode:** `Mode 3` (`20% Pareto Handcode + 100% Quiz-Gated Non-Core`)
+- **learning_goal:** High-performance sand particle simulation/physics, rendering hot paths, and C++23 SIMD/memory optimization in `src/` (simulation core, framework decoupling, and rendering hot paths).
+- **Policy:** `0%` agent edits on `learning_goal` (Socratic review/test execution only). Non-core `80%` (Conan/CMake/GTest/CI scaffolding) is blocked by default and edited ONLY on explicit request after `100%` pass on a 3-question mastery pre-quiz, per `~/.gemini/config/skills/coding-ownership-mode/SKILL.md`.
